@@ -1,3 +1,9 @@
+// ---------- Config ----------
+const DEFAULT_EMAIL_TO = "YOUR_EMAIL_HERE@domain.com"; // <-- CHANGE THIS
+const LS_FAVS = "pp_favorites_v1";
+const LS_REPORTS = "pp_reports_v1";
+const LS_LAST_REPORT = "pp_last_report_v1";
+
 // ---------- Data ----------
 const QUICK_CODE_LINKS = [
   {
@@ -6,7 +12,7 @@ const QUICK_CODE_LINKS = [
     href: "https://codes.iccsafe.org/content/NCPC2018P1",
   },
   {
-    title: "NC Building Code Council / OSFM",
+    title: "NC Building Codes (OSFM)",
     desc: "Adoptions, interpretations, and updates.",
     href: "https://www.ncosfm.gov/building-codes",
   },
@@ -54,9 +60,6 @@ const INTERNAL_NOTES = [
 ];
 
 // ---------- Storage helpers ----------
-const LS_FAVS = "pp_favorites_v1";
-const LS_REPORTS = "pp_reports_v1";
-
 function loadFavs() {
   try {
     const arr = JSON.parse(localStorage.getItem(LS_FAVS) || "[]");
@@ -80,22 +83,30 @@ function saveReports(reports) {
   localStorage.setItem(LS_REPORTS, JSON.stringify(reports));
 }
 
+function saveLastReport(report) {
+  localStorage.setItem(LS_LAST_REPORT, JSON.stringify(report));
+}
+function loadLastReport() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_LAST_REPORT) || "null");
+  } catch {
+    return null;
+  }
+}
+
 // ---------- UI ----------
 const views = ["dashboard", "report", "codes", "help"];
 
 function setView(name) {
-  // tabs
   document.querySelectorAll(".tab").forEach((t) => {
     t.classList.toggle("active", t.dataset.nav === name);
   });
 
-  // views
   views.forEach((v) => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle("active", v === name);
   });
 
-  // update dynamic panels when switching
   if (name === "dashboard") renderRecentReports();
   if (name === "codes") renderCodes();
 }
@@ -109,6 +120,15 @@ function el(tag, attrs = {}, children = []) {
   });
   children.forEach((c) => node.appendChild(c));
   return node;
+}
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
 
 // ---------- Render quick links ----------
@@ -132,7 +152,8 @@ function renderQuickLinks() {
 let favs = loadFavs();
 
 function updateFavCount() {
-  document.getElementById("fav-count").textContent = String(favs.size);
+  const c = document.getElementById("fav-count");
+  if (c) c.textContent = String(favs.size);
 }
 updateFavCount();
 
@@ -141,7 +162,7 @@ function toggleFav(id) {
   else favs.add(id);
   saveFavs(favs);
   updateFavCount();
-  renderCodes(); // re-render panels
+  renderCodes();
 }
 
 function renderFavList() {
@@ -161,7 +182,8 @@ function renderFavList() {
 }
 
 function renderCodeResults() {
-  const q = (document.getElementById("code-search").value || "").trim().toLowerCase();
+  const input = document.getElementById("code-search");
+  const q = (input?.value || "").trim().toLowerCase();
   const wrap = document.getElementById("code-results");
   wrap.innerHTML = "";
 
@@ -181,7 +203,12 @@ function renderCodeResults() {
     const isFav = favs.has(c.id);
 
     const head = el("div", { class: "item-head" });
-    head.appendChild(el("div", { html: `<div class="item-title">${c.title}</div><div class="muted small">ID: <code>${c.id}</code></div>` }));
+    head.appendChild(
+      el("div", {
+        html: `<div class="item-title">${escapeHtml(c.title)}</div>
+              <div class="muted small">ID: <code>${escapeHtml(c.id)}</code></div>`,
+      })
+    );
 
     const btn = el("button", {
       class: `btn ${isFav ? "btn-primary" : "btn-outline"}`,
@@ -193,10 +220,10 @@ function renderCodeResults() {
 
     const item = el("div", { class: "item" });
     item.appendChild(head);
-    item.appendChild(el("div", { class: "item-sub", html: c.summary }));
+    item.appendChild(el("div", { class: "item-sub", html: escapeHtml(c.summary) }));
 
     const tags = el("div", { class: "tags" });
-    c.tags.forEach((t) => tags.appendChild(el("span", { class: "tag", html: t })));
+    c.tags.forEach((t) => tags.appendChild(el("span", { class: "tag", html: escapeHtml(t) })));
     item.appendChild(tags);
 
     wrap.appendChild(item);
@@ -212,7 +239,9 @@ function renderCodes() {
 // ---------- Reports ----------
 function renderRecentReports() {
   const wrap = document.getElementById("recent-reports");
+  if (!wrap) return;
   wrap.innerHTML = "";
+
   const reports = loadReports().slice(0, 8);
 
   if (reports.length === 0) {
@@ -233,70 +262,246 @@ function renderRecentReports() {
   });
 }
 
-function escapeHtml(s) {
-  return String(s || "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
-
-// File chips
+// ---------- Camera + Files (show chips) ----------
 const fileInput = document.getElementById("files");
+const cameraInput = document.getElementById("camera");
 const fileList = document.getElementById("file-list");
-if (fileInput) {
-  fileInput.addEventListener("change", () => {
-    fileList.innerHTML = "";
-    const files = Array.from(fileInput.files || []);
-    files.forEach((f) => {
-      fileList.appendChild(el("span", { class: "chip", html: f.name }));
-    });
+
+let selectedFiles = []; // we merge camera + files here (client-side only)
+
+function renderFileChips() {
+  if (!fileList) return;
+  fileList.innerHTML = "";
+  selectedFiles.forEach((f) => {
+    fileList.appendChild(el("span", { class: "chip", html: escapeHtml(f.name) }));
   });
 }
 
+function addFilesFromInput(inputEl) {
+  const files = Array.from(inputEl.files || []);
+  if (!files.length) return;
+
+  // Merge: keep existing + add new (avoid duplicates by name/size)
+  files.forEach((nf) => {
+    const exists = selectedFiles.some((ef) => ef.name === nf.name && ef.size === nf.size);
+    if (!exists) selectedFiles.push(nf);
+  });
+
+  // Clear the input so you can take another camera pic even with same name
+  inputEl.value = "";
+
+  renderFileChips();
+}
+
+if (fileInput) {
+  fileInput.addEventListener("change", () => addFilesFromInput(fileInput));
+}
+if (cameraInput) {
+  cameraInput.addEventListener("change", () => addFilesFromInput(cameraInput));
+}
+
+// ---------- Daily report submit ----------
 const reportForm = document.getElementById("report-form");
 const reportClear = document.getElementById("report-clear");
 const reportToast = document.getElementById("report-toast");
 
 if (reportClear) {
   reportClear.addEventListener("click", () => {
-    reportForm.reset();
-    fileList.innerHTML = "";
-    reportToast.textContent = "";
-    reportToast.className = "toast";
+    reportForm?.reset();
+    selectedFiles = [];
+    renderFileChips();
+    if (reportToast) {
+      reportToast.textContent = "";
+      reportToast.className = "toast";
+    }
   });
+}
+
+function buildReportFromForm() {
+  const data = new FormData(reportForm);
+  return {
+    date: new Date().toLocaleString(),
+    jobName: data.get("jobName") || "",
+    building: data.get("building") || "",
+    unitRange: data.get("unitRange") || "",
+    crewLead: data.get("crewLead") || "",
+    notes: data.get("notes") || "",
+    files: selectedFiles.map((f) => f.name),
+  };
 }
 
 if (reportForm) {
   reportForm.addEventListener("submit", (e) => {
     e.preventDefault();
 
-    const data = new FormData(reportForm);
-    const files = Array.from(fileInput.files || []).map((f) => f.name);
-
-    const report = {
-      date: new Date().toLocaleString(),
-      jobName: data.get("jobName") || "",
-      building: data.get("building") || "",
-      unitRange: data.get("unitRange") || "",
-      crewLead: data.get("crewLead") || "",
-      notes: data.get("notes") || "",
-      files,
-    };
+    const report = buildReportFromForm();
 
     const reports = loadReports();
     reports.unshift(report);
     saveReports(reports);
+    saveLastReport(report);
 
-    reportToast.textContent = "✅ Report saved on this device (mock).";
-    reportToast.className = "toast ok";
-
-    // keep form data if you want; if not, uncomment:
-    // reportForm.reset(); fileList.innerHTML = "";
+    if (reportToast) {
+      reportToast.textContent = "✅ Report saved on this device (mock).";
+      reportToast.className = "toast ok";
+    }
 
     updateFavCount();
     renderRecentReports();
+  });
+}
+
+// ---------- PDF Export / Share ----------
+function formatReportText(r) {
+  return [
+    `Pronto Plumbing — Daily Report`,
+    `Date: ${r.date || ""}`,
+    ``,
+    `Job/Project: ${r.jobName || ""}`,
+    `Building: ${r.building || ""}`,
+    `Unit range/Area: ${r.unitRange || ""}`,
+    `Crew lead: ${r.crewLead || ""}`,
+    ``,
+    `Work completed + blockers:`,
+    `${r.notes || ""}`,
+    ``,
+    `Files: ${(r.files || []).join(", ") || "None"}`
+  ].join("\n");
+}
+
+function generateReportPDF(r) {
+  const jspdf = window.jspdf;
+  if (!jspdf || !jspdf.jsPDF) throw new Error("jsPDF not loaded");
+
+  const doc = new jspdf.jsPDF({ unit: "pt", format: "letter" });
+  const margin = 48;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const usableWidth = pageWidth - margin * 2;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("Daily Report", margin, 60);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+
+  const text = formatReportText(r);
+  const lines = doc.splitTextToSize(text, usableWidth);
+
+  let y = 90;
+  const lineHeight = 14;
+  const pageHeight = doc.internal.pageSize.getHeight();
+
+  lines.forEach((line) => {
+    if (y > pageHeight - margin) {
+      doc.addPage();
+      y = margin;
+    }
+    doc.text(line, margin, y);
+    y += lineHeight;
+  });
+
+  const filename = `Daily-Report_${(r.jobName || "Job").replace(/[^a-z0-9-_]+/gi, "_")}_${new Date()
+    .toISOString()
+    .slice(0, 10)}.pdf`;
+
+  const blob = doc.output("blob");
+  return { blob, filename };
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function sharePDF(blob, filename) {
+  const file = new File([blob], filename, { type: "application/pdf" });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+    await navigator.share({
+      title: "Daily Report PDF",
+      text: "Daily report attached.",
+      files: [file],
+    });
+    return true;
+  }
+  return false;
+}
+
+function getReportForPDF() {
+  // Prefer last submitted report; fallback to current form contents
+  const last = loadLastReport();
+  if (last) return last;
+  return buildReportFromForm();
+}
+
+const exportBtn = document.getElementById("export-pdf");
+const shareBtn = document.getElementById("share-pdf");
+
+if (exportBtn) {
+  exportBtn.addEventListener("click", () => {
+    try {
+      const r = getReportForPDF();
+      const { blob, filename } = generateReportPDF(r);
+      downloadBlob(blob, filename);
+
+      if (reportToast) {
+        reportToast.textContent = "✅ PDF downloaded. Use Share to send it.";
+        reportToast.className = "toast ok";
+      }
+    } catch (err) {
+      if (reportToast) {
+        reportToast.textContent = "❌ Could not generate PDF. (jsPDF not loaded?)";
+        reportToast.className = "toast";
+      }
+    }
+  });
+}
+
+if (shareBtn) {
+  shareBtn.addEventListener("click", async () => {
+    try {
+      const r = getReportForPDF();
+      const { blob, filename } = generateReportPDF(r);
+
+      const shared = await sharePDF(blob, filename);
+      if (!shared) {
+        // Fallback: download + open email draft (no attachment possible via mailto)
+        downloadBlob(blob, filename);
+
+        const subject = encodeURIComponent(
+          `Daily Report - ${r.jobName || "Job"} - ${new Date().toLocaleDateString()}`
+        );
+        const body = encodeURIComponent(
+          `Daily report PDF downloaded on your device as: ${filename}\n\n` +
+            `Attach that PDF to this email and send.\n\n` +
+            formatReportText(r)
+        );
+
+        window.location.href = `mailto:${DEFAULT_EMAIL_TO}?subject=${subject}&body=${body}`;
+
+        if (reportToast) {
+          reportToast.textContent = "📩 PDF downloaded. Email draft opened (attach the PDF).";
+          reportToast.className = "toast ok";
+        }
+      } else {
+        if (reportToast) {
+          reportToast.textContent = "✅ Share sheet opened. Choose Mail/Text/etc.";
+          reportToast.className = "toast ok";
+        }
+      }
+    } catch (err) {
+      if (reportToast) {
+        reportToast.textContent = "❌ Could not share PDF.";
+        reportToast.className = "toast";
+      }
+    }
   });
 }
 
@@ -311,7 +516,7 @@ const codeClear = document.getElementById("code-clear");
 if (codeSearch) codeSearch.addEventListener("input", renderCodeResults);
 if (codeClear)
   codeClear.addEventListener("click", () => {
-    codeSearch.value = "";
+    if (codeSearch) codeSearch.value = "";
     renderCodeResults();
   });
 
