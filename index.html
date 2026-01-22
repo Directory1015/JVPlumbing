@@ -7,7 +7,7 @@
 
     <!-- PWA -->
     <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#0b1220" />
+    <meta name="theme-color" content="#2563eb" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
 
     <link rel="stylesheet" href="styles.css" />
@@ -143,18 +143,49 @@
                   ></textarea>
                 </div>
 
+                <!-- NEW: Camera capture + regular uploads -->
                 <div class="field">
                   <label>Photos / attachments</label>
-                  <input id="files" type="file" multiple />
-                  <div class="muted small mt-xs">
-                    Quick win: 2 wide shots + 2 close-ups (penetrations / sleeves / risers).
+
+                  <div class="row-2">
+                    <div>
+                      <div class="muted small">Take photo (phone camera)</div>
+                      <input
+                        id="camera"
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                      />
+                      <div class="muted small mt-xs">
+                        Opens camera on most phones (rear camera).
+                      </div>
+                    </div>
+
+                    <div>
+                      <div class="muted small">Upload files / multiple photos</div>
+                      <input
+                        id="files"
+                        type="file"
+                        multiple
+                        accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt"
+                      />
+                      <div class="muted small mt-xs">
+                        You can add multiple photos/files here.
+                      </div>
+                    </div>
                   </div>
+
                   <div id="file-list" class="chips mt-xs"></div>
                 </div>
 
                 <div class="actions">
                   <button class="btn btn-primary" type="submit">Submit</button>
                   <button class="btn btn-outline" type="button" id="report-clear">Clear</button>
+
+                  <!-- NEW -->
+                  <button class="btn btn-outline" type="button" id="export-pdf">Export PDF</button>
+                  <button class="btn btn-outline" type="button" id="share-pdf">Share / Email PDF</button>
+
                   <button class="btn btn-outline" type="button" data-nav="codes">Codes</button>
                 </div>
 
@@ -266,8 +297,8 @@
             <div class="card-body">
               <ul class="checklist muted">
                 <li>Login with roles (crew / foreman / admin)</li>
-                <li>Reports list + export (per job / date)</li>
-                <li>Admin upload for standard detail PDFs</li>
+                <li>Company-wide reports list + export</li>
+                <li>Upload standard detail PDFs</li>
                 <li>Offline cache for favorites</li>
                 <li>Push notifications for safety / QC notes</li>
               </ul>
@@ -280,10 +311,14 @@
     <footer class="footer">
       <div class="container footer-inner">
         <div class="muted small">Pronto Plumbing · Field Portal</div>
-        <div class="muted small">v1.0 (no-build)</div>
+        <div class="muted small">v1.1 (PDF + camera)</div>
       </div>
     </footer>
+
+    <!-- PDF generator (no build) -->
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 
     <script src="app.js"></script>
   </body>
 </html>
+
