@@ -1,576 +1,289 @@
-import React, { useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  ClipboardList,
-  FileUp,
-  HelpCircle,
-  Home,
-  Phone,
-  Search,
-  Smartphone,
-  Star,
-  Wrench,
-} from "lucide-react";
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pronto Plumbing — Field Portal</title>
 
-/**
- * Pronto Plumbing — Field Portal (worker-first)
- * Goal: not a marketing site — a jobsite tool crews can install on their phones.
- *
- * Current state:
- * - Front-end only (mock)
- * - Daily report form + code search library
- *
- * Next steps (backend):
- * - /api/auth (login + roles)
- * - /api/reports (create/list + photo storage)
- * - /api/codes (search + favorites + PDFs)
- */
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#0b1220" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
 
-// Use logo from existing site
-const LOGO_URL =
-  "https://www.prontoplumbingnc.com/wp-content/uploads/2016/02/slideLogo2.png";
-
-// Replace these with your real, official links (admin-editable later)
-const QUICK_CODE_LINKS = [
-  {
-    title: "NC Plumbing Code (official)",
-    desc: "NC State Plumbing Code (adopted + amendments).",
-    href: "https://codes.iccsafe.org/content/NCPC2018P1",
-  },
-  {
-    title: "NC Building Code Council",
-    desc: "Adoptions, interpretations, and updates.",
-    href: "https://www.ncosfm.gov/building-codes",
-  },
-  {
-    title: "NC Code Amendments",
-    desc: "State-specific amendments to base codes.",
-    href: "https://www.ncosfm.gov/building-codes/amendments",
-  },
-  {
-    title: "ICC Code Library",
-    desc: "Search ICC codes when referenced by inspectors.",
-    href: "https://codes.iccsafe.org/",
-  },
-];
-
-const MOCK_CODES = [
-  {
-    id: "note-001",
-    title: "Firestopping around penetrations",
-    tags: ["fire caulk", "penetrations", "rated assemblies"],
-    summary:
-      "Maintain the rating of fire-resistance-rated assemblies when piping penetrates walls/floors. Use approved firestop systems and follow listing details.",
-  },
-  {
-    id: "note-002",
-    title: "DWV sizing and venting basics",
-    tags: ["dwv", "vent", "stack", "fixture units"],
-    summary:
-      "Size drainage and vent piping based on fixture units and developed length. Verify branch/stack sizing and required vent connections.",
-  },
-  {
-    id: "note-003",
-    title: "PEX support & protection",
-    tags: ["pex", "support", "nail plates"],
-    summary:
-      "Support per manufacturer and code requirements; protect where subject to damage (e.g., studs/plates) using nail plates or sleeves as required.",
-  },
-  {
-    id: "note-004",
-    title: "T&P discharge basics",
-    tags: ["water heater", "t&p", "discharge"],
-    summary:
-      "Provide T&P discharge piping correctly terminated per code and manufacturer instructions.",
-  },
-];
-
-function cn(...classes) {
-  return classes.filter(Boolean).join(" ");
-}
-
-export default function ProntoFieldPortal() {
-  const [tab, setTab] = useState("dashboard");
-
-  // Reports form state
-  const [jobName, setJobName] = useState("");
-  const [building, setBuilding] = useState("");
-  const [unitRange, setUnitRange] = useState("");
-  const [crewLead, setCrewLead] = useState("");
-  const [notes, setNotes] = useState("");
-  const [attachments, setAttachments] = useState(null);
-  const [submitted, setSubmitted] = useState(false);
-
-  // Codes
-  const [q, setQ] = useState("");
-  const [favorites, setFavorites] = useState(() => new Set());
-
-  const filteredCodes = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    if (!term) return MOCK_CODES;
-    return MOCK_CODES.filter((c) => {
-      const hay = `${c.title} ${c.summary} ${c.tags.join(" ")}`.toLowerCase();
-      return hay.includes(term);
-    });
-  }, [q]);
-
-  function submitReport(e) {
-    e.preventDefault();
-    // TODO: POST to /api/reports
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 2200);
-  }
-
-  function toggleFav(id) {
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  const nav = [
-    { id: "dashboard", label: "Dashboard", icon: Home },
-    { id: "report", label: "Daily Report", icon: ClipboardList },
-    { id: "codes", label: "Codes", icon: Search },
-    { id: "help", label: "Help", icon: HelpCircle },
-  ];
-
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* App Header */}
-      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <img src={LOGO_URL} alt="Pronto Plumbing" className="h-9 w-auto select-none" />
-            <div className="leading-tight">
-              <div className="text-sm font-semibold">Field Portal</div>
-              <div className="text-xs text-muted-foreground">Daily reports • Code lookup</div>
-            </div>
-          </div>
-          <div className="hidden md:flex items-center gap-2">
-            <Button variant="outline" className="rounded-2xl" onClick={() => setTab("codes")}>
-              <Search className="mr-2 h-4 w-4" /> Search Codes
-            </Button>
-            <Button className="rounded-2xl" onClick={() => setTab("report")}>
-              <FileUp className="mr-2 h-4 w-4" /> New Report
-            </Button>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <img
+            class="logo"
+            alt="Pronto Plumbing"
+            src="https://www.prontoplumbingnc.com/wp-content/uploads/2016/02/slideLogo2.png"
+          />
+          <div class="brand-text">
+            <div class="brand-title">Field Portal</div>
+            <div class="brand-sub">Daily reports • Code lookup</div>
           </div>
         </div>
 
-        {/* Mobile Nav */}
-        <div className="border-t md:hidden">
-          <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-2">
-            {nav.map((n) => {
-              const Icon = n.icon;
-              const active = tab === n.id;
-              return (
-                <Button
-                  key={n.id}
-                  size="sm"
-                  variant={active ? "default" : "outline"}
-                  className="rounded-2xl whitespace-nowrap"
-                  onClick={() => setTab(n.id)}
-                >
-                  <Icon className="mr-2 h-4 w-4" /> {n.label}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        {tab === "dashboard" && (
-          <section className="grid gap-6 lg:grid-cols-3">
-            <Card className="rounded-2xl shadow-sm lg:col-span-2">
-              <CardHeader>
-                <CardTitle className="text-xl">Today</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <ActionCard
-                  icon={FileUp}
-                  title="Submit Daily Report"
-                  desc="Photos, progress, blockers."
-                  onClick={() => setTab("report")}
-                />
-                <ActionCard
-                  icon={Search}
-                  title="Look up a Code"
-                  desc="Search notes, save favorites."
-                  onClick={() => setTab("codes")}
-                />
-                <ActionCard
-                  icon={Star}
-                  title="Favorites"
-                  desc={`${favorites.size} saved items`}
-                  onClick={() => setTab("codes")}
-                />
-                <ActionCard
-                  icon={Smartphone}
-                  title="Install on Phone"
-                  desc="Add to Home Screen."
-                  onClick={() => setTab("help")}
-                />
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-2xl shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-base">Quick Call</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <a
-                  className="flex items-center justify-between rounded-2xl border p-3 hover:bg-muted/40"
-                  href="tel:3363382997"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Phone className="h-4 w-4" /> Office
-                  </span>
-                  <span className="text-muted-foreground">336-338-2997</span>
-                </a>
-                <div className="rounded-2xl border p-3 text-xs text-muted-foreground">
-                  Tip: Save a code note to favorites, then share it in your report so everyone stays on the same page.
-                </div>
-              </CardContent>
-            </Card>
-          </section>
-        )}
-
-        {tab === "report" && (
-          <section className="grid gap-6 lg:grid-cols-5">
-            <Card className="rounded-2xl shadow-sm lg:col-span-3">
-              <CardHeader>
-                <CardTitle className="text-xl">Daily Report</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={submitReport} className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Job / Project">
-                      <Input value={jobName} onChange={(e) => setJobName(e.target.value)} placeholder="e.g., Building 4" />
-                    </Field>
-                    <Field label="Building">
-                      <Input value={building} onChange={(e) => setBuilding(e.target.value)} placeholder="e.g., Bldg 2" />
-                    </Field>
-                    <Field label="Unit range / area">
-                      <Input value={unitRange} onChange={(e) => setUnitRange(e.target.value)} placeholder="e.g., 201–216 or Riser R1" />
-                    </Field>
-                    <Field label="Crew lead">
-                      <Input value={crewLead} onChange={(e) => setCrewLead(e.target.value)} placeholder="Name" />
-                    </Field>
-                  </div>
-
-                  <Field label="Work completed + blockers">
-                    <Textarea
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="What got done today? Any failed inspections, missing materials, rework, or coordination issues?"
-                      className="min-h-[160px]"
-                    />
-                  </Field>
-
-                  <Field label="Photos / attachments">
-                    <Input type="file" multiple onChange={(e) => setAttachments(e.target.files)} />
-                    <div className="mt-2 text-xs text-muted-foreground">
-                      Quick win: 2 wide shots + 2 close-ups (penetrations / sleeves / risers).
-                    </div>
-                  </Field>
-
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button type="submit" className="rounded-2xl">
-                      <FileUp className="mr-2 h-4 w-4" /> Submit
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="rounded-2xl"
-                      onClick={() => {
-                        setJobName("");
-                        setBuilding("");
-                        setUnitRange("");
-                        setCrewLead("");
-                        setNotes("");
-                        setAttachments(null);
-                      }}
-                    >
-                      Clear
-                    </Button>
-                    <Button type="button" variant="outline" className="rounded-2xl" onClick={() => setTab("codes")}>
-                      <Search className="mr-2 h-4 w-4" /> Codes
-                    </Button>
-                  </div>
-
-                  {submitted && (
-                    <div className="rounded-2xl border p-3 text-sm">✅ Report submitted (mock).</div>
-                  )}
-
-                  {attachments && attachments.length > 0 && (
-                    <div className="rounded-2xl border p-3">
-                      <div className="text-sm font-medium">Selected files</div>
-                      <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">
-                        {Array.from(attachments).map((f) => (
-                          <li key={f.name}>
-                            {f.name} <span className="text-xs">({Math.round(f.size / 1024)} KB)</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </form>
-              </CardContent>
-            </Card>
-
-            <div className="lg:col-span-2 space-y-6">
-              <Card className="rounded-2xl shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-base">Report checklist</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm text-muted-foreground">
-                  <Dot>Where did you work? (floors/units)</Dot>
-                  <Dot>What got finished? (rough/top/trim)</Dot>
-                  <Dot>Any inspections today?</Dot>
-                  <Dot>Any blockers for tomorrow?</Dot>
-                  <Dot>Anything needing a code reference?</Dot>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-2xl shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-base">Pro tip</CardTitle>
-                </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
-                  If you used a code note, favorite it and paste the note ID in your report (example: <span className="font-mono">note-001</span>).
-                </CardContent>
-              </Card>
-            </div>
-          </section>
-        )}
-
-        {tab === "codes" && (
-          <section className="grid gap-6 lg:grid-cols-5">
-            <Card className="rounded-2xl shadow-sm lg:col-span-3">
-              <CardHeader>
-                <CardTitle className="text-xl">Codes</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                <div className="rounded-2xl border p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-2xl border shadow-sm">
-                      <Wrench className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold">Quick links</div>
-                      <div className="mt-1 text-sm text-muted-foreground">
-                        Keep the official stuff here (admin-editable later).
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
-                    {QUICK_CODE_LINKS.map((l) => (
-                      <a
-                        key={l.title}
-                        href={l.href}
-                        className="rounded-2xl border p-3 hover:bg-muted/40"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <div className="text-sm font-semibold">{l.title}</div>
-                        <div className="text-xs text-muted-foreground">{l.desc}</div>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="q">Search internal notes</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="q"
-                      value={q}
-                      onChange={(e) => setQ(e.target.value)}
-                      placeholder='Try: "fire caulk", "DWV", "pex", "t&p"'
-                    />
-                    <Button variant="outline" className="rounded-2xl" onClick={() => setQ("")}>Clear</Button>
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    This is your “field notes” library (fast + searchable). Later we’ll attach real PDFs and offline caching.
-                  </div>
-                </div>
-
-                <div className="grid gap-4">
-                  {filteredCodes.map((c) => {
-                    const isFav = favorites.has(c.id);
-                    return (
-                      <Card key={c.id} className="rounded-2xl">
-                        <CardHeader className="space-y-1">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <CardTitle className="text-base">{c.title}</CardTitle>
-                              <div className="mt-1 text-xs text-muted-foreground">
-                                ID: <span className="font-mono">{c.id}</span>
-                              </div>
-                            </div>
-                            <Button
-                              size="sm"
-                              variant={isFav ? "default" : "outline"}
-                              className="rounded-2xl"
-                              onClick={() => toggleFav(c.id)}
-                            >
-                              <Star className={cn("mr-2 h-4 w-4", isFav ? "fill-current" : "")} />
-                              {isFav ? "Saved" : "Save"}
-                            </Button>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                          <p className="text-sm text-muted-foreground">{c.summary}</p>
-                          <div className="flex flex-wrap gap-2">
-                            {c.tags.map((t) => (
-                              <span key={t} className="rounded-2xl border px-2 py-1 text-xs text-muted-foreground">
-                                {t}
-                              </span>
-                            ))}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-
-                  {filteredCodes.length === 0 && (
-                    <div className="rounded-2xl border p-4 text-sm text-muted-foreground">No matches.</div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="lg:col-span-2 space-y-6">
-              <Card className="rounded-2xl shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-base">Favorites</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm text-muted-foreground">
-                  {favorites.size === 0 ? (
-                    <div>No favorites yet. Save the stuff you actually use.</div>
-                  ) : (
-                    Array.from(favorites).map((id) => (
-                      <div key={id} className="rounded-2xl border px-3 py-2">
-                        <span className="font-mono">{id}</span>
-                      </div>
-                    ))
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-2xl shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-base">Offline (later)</CardTitle>
-                </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
-                  We’ll add PWA caching so your saved notes + selected PDFs work even with bad service in stairwells.
-                </CardContent>
-              </Card>
-            </div>
-          </section>
-        )}
-
-        {tab === "help" && (
-          <section className="grid gap-6 lg:grid-cols-2">
-            <Card className="rounded-2xl shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-xl">Install on phone</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm text-muted-foreground">
-                <div className="rounded-2xl border p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-2xl border shadow-sm">
-                      <Smartphone className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">Add to Home Screen</div>
-                      <div className="mt-1">Works like an app when saved.</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border p-4">
-                  <div className="font-semibold text-foreground">iPhone (Safari)</div>
-                  <div className="mt-1">Share → “Add to Home Screen”.</div>
-                </div>
-
-                <div className="rounded-2xl border p-4">
-                  <div className="font-semibold text-foreground">Android (Chrome)</div>
-                  <div className="mt-1">Menu → “Install app” or “Add to Home screen”.</div>
-                </div>
-
-                <div className="text-xs">
-                  For true offline use, we’ll configure a PWA manifest + service worker and cache favorites + PDFs.
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-2xl shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-xl">What to build next</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm text-muted-foreground">
-                <Dot>Login with roles (crew / foreman / admin)</Dot>
-                <Dot>Reports list + export (per job / date)</Dot>
-                <Dot>Upload PDFs for standard details</Dot>
-                <Dot>Offline cache for favorites</Dot>
-                <Dot>Push notifications for safety / QC notes</Dot>
-              </CardContent>
-            </Card>
-          </section>
-        )}
-      </main>
-
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 text-xs text-muted-foreground">
-          <div>Pronto Plumbing · Field Portal</div>
-          <div className="hidden sm:block">v0.1 (front-end mock)</div>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-function Field({ label, children }) {
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      {children}
-    </div>
-  );
-}
-
-function Dot({ children }) {
-  return (
-    <div className="flex items-start gap-2">
-      <div className="mt-1 h-2 w-2 rounded-full bg-foreground/60" />
-      <div>{children}</div>
-    </div>
-  );
-}
-
-function ActionCard({ icon: Icon, title, desc, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      className="text-left rounded-2xl border p-4 hover:bg-muted/40 transition"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-sm font-semibold">{title}</div>
-          <div className="mt-1 text-xs text-muted-foreground">{desc}</div>
-        </div>
-        <div className="grid h-10 w-10 place-items-center rounded-2xl border shadow-sm">
-          <Icon className="h-5 w-5" />
+        <div class="header-actions">
+          <button class="btn btn-outline" data-nav="codes">Search Codes</button>
+          <button class="btn btn-primary" data-nav="report">New Report</button>
         </div>
       </div>
-    </button>
-  );
-}
+
+      <nav class="tabs" aria-label="Primary">
+        <button class="tab active" data-nav="dashboard">Dashboard</button>
+        <button class="tab" data-nav="report">Daily Report</button>
+        <button class="tab" data-nav="codes">Codes</button>
+        <button class="tab" data-nav="help">Help</button>
+      </nav>
+    </header>
+
+    <main class="container">
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Today</h2>
+            </div>
+            <div class="card-body">
+              <div class="tile-grid">
+                <button class="tile" data-nav="report">
+                  <div class="tile-title">Submit Daily Report</div>
+                  <div class="tile-sub">Photos, progress, blockers.</div>
+                </button>
+
+                <button class="tile" data-nav="codes">
+                  <div class="tile-title">Look up a Code</div>
+                  <div class="tile-sub">Search notes, save favorites.</div>
+                </button>
+
+                <button class="tile" id="tile-favs" data-nav="codes">
+                  <div class="tile-title">Favorites</div>
+                  <div class="tile-sub"><span id="fav-count">0</span> saved items</div>
+                </button>
+
+                <button class="tile" data-nav="help">
+                  <div class="tile-title">Install on Phone</div>
+                  <div class="tile-sub">Add to Home Screen.</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Quick Call</h3>
+            </div>
+            <div class="card-body">
+              <a class="call-row" href="tel:3363382997">
+                <div>Office</div>
+                <div class="muted">336-338-2997</div>
+              </a>
+              <div class="note muted">
+                Tip: Save a code note to favorites, then reference the note ID in your daily report.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-header">
+            <h3>Recent Reports (device)</h3>
+          </div>
+          <div class="card-body">
+            <div class="muted small">
+              This is stored on the device as a mock. When we add a backend, this becomes company-wide.
+            </div>
+            <div id="recent-reports" class="list mt-sm"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORT -->
+      <section id="view-report" class="view">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Daily Report</h2>
+            </div>
+            <div class="card-body">
+              <form id="report-form" class="form">
+                <div class="row-2">
+                  <div class="field">
+                    <label>Job / Project</label>
+                    <input name="jobName" placeholder="e.g., Project name" />
+                  </div>
+                  <div class="field">
+                    <label>Building</label>
+                    <input name="building" placeholder="e.g., Bldg 2" />
+                  </div>
+                </div>
+
+                <div class="row-2">
+                  <div class="field">
+                    <label>Unit range / area</label>
+                    <input name="unitRange" placeholder="e.g., 201–216 or Riser R1" />
+                  </div>
+                  <div class="field">
+                    <label>Crew lead</label>
+                    <input name="crewLead" placeholder="Name" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>Work completed + blockers</label>
+                  <textarea
+                    name="notes"
+                    placeholder="What got done today? Any failed inspections, missing materials, rework, or coordination issues?"
+                    rows="6"
+                  ></textarea>
+                </div>
+
+                <div class="field">
+                  <label>Photos / attachments</label>
+                  <input id="files" type="file" multiple />
+                  <div class="muted small mt-xs">
+                    Quick win: 2 wide shots + 2 close-ups (penetrations / sleeves / risers).
+                  </div>
+                  <div id="file-list" class="chips mt-xs"></div>
+                </div>
+
+                <div class="actions">
+                  <button class="btn btn-primary" type="submit">Submit</button>
+                  <button class="btn btn-outline" type="button" id="report-clear">Clear</button>
+                  <button class="btn btn-outline" type="button" data-nav="codes">Codes</button>
+                </div>
+
+                <div id="report-toast" class="toast" role="status" aria-live="polite"></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Report checklist</h3>
+            </div>
+            <div class="card-body">
+              <ul class="checklist muted">
+                <li>Where did you work? (floors/units)</li>
+                <li>What got finished? (rough/top/trim)</li>
+                <li>Any inspections today?</li>
+                <li>Any blockers for tomorrow?</li>
+                <li>Anything needing a code reference?</li>
+              </ul>
+              <div class="note muted">
+                Pro tip: If you used a code note, favorite it and paste the note ID in your report (example: <code>note-001</code>).
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CODES -->
+      <section id="view-codes" class="view">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Codes</h2>
+            </div>
+            <div class="card-body">
+              <div class="panel">
+                <div class="panel-title">Official / Quick Links</div>
+                <div id="quick-links" class="link-grid mt-sm"></div>
+              </div>
+
+              <div class="panel mt">
+                <div class="row-between">
+                  <div>
+                    <div class="panel-title">Search internal notes</div>
+                    <div class="muted small">
+                      This is your “field notes” library (fast + searchable). Later we’ll attach real PDFs and offline caching.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="search-row mt-sm">
+                  <input id="code-search" placeholder='Try: "fire caulk", "DWV", "pex", "t&p"' />
+                  <button class="btn btn-outline" id="code-clear">Clear</button>
+                </div>
+
+                <div id="code-results" class="list mt-sm"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Favorites</h3>
+            </div>
+            <div class="card-body">
+              <div id="fav-list" class="list"></div>
+              <div class="note muted mt">
+                Offline later: we’ll cache favorites + selected PDFs so it works even with bad service in stairwells.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HELP -->
+      <section id="view-help" class="view">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Install on phone</h2>
+            </div>
+            <div class="card-body">
+              <div class="panel">
+                <div class="panel-title">Add to Home Screen</div>
+                <div class="muted mt-xs">Works like an app when saved.</div>
+              </div>
+
+              <div class="panel mt">
+                <div class="panel-title">iPhone (Safari)</div>
+                <div class="muted mt-xs">Share → “Add to Home Screen”.</div>
+              </div>
+
+              <div class="panel mt">
+                <div class="panel-title">Android (Chrome)</div>
+                <div class="muted mt-xs">Menu → “Install app” or “Add to Home screen”.</div>
+              </div>
+
+              <div class="note muted mt">
+                For true offline use, we’ll pre-cache favorites + PDFs in the service worker.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>What to build next</h3>
+            </div>
+            <div class="card-body">
+              <ul class="checklist muted">
+                <li>Login with roles (crew / foreman / admin)</li>
+                <li>Reports list + export (per job / date)</li>
+                <li>Admin upload for standard detail PDFs</li>
+                <li>Offline cache for favorites</li>
+                <li>Push notifications for safety / QC notes</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div class="muted small">Pronto Plumbing · Field Portal</div>
+        <div class="muted small">v1.0 (no-build)</div>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
